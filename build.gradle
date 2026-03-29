@@ -1,0 +1,29 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'ru.skillbox'
+version = '1.0-SNAPSHOT'
+
+application {
+    mainClass = 'ru.skillbox.Main'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.telegram:telegrambots-longpolling:9.4.0'
+    implementation('org.telegram:telegrambots-client:9.4.0')
+    implementation('org.apache.commons:commons-csv:1.9.0')
+
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+
+}
+
+test {
+    useJUnitPlatform()
+}
