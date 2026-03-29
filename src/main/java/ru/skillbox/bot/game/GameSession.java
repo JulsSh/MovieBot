@@ -1,9 +1,12 @@
 package ru.skillbox.bot.game;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
 public class GameSession {
+    public static final int ANSWER_OPTIONS=5;
     private final List<Movie> movies;
     private final String playerId;
     private int score;
@@ -18,18 +21,31 @@ public class GameSession {
     public Optional<Question> getNextQuestion(){
         if(currentMovieIndex>=movies.size()){
             lastQuestion=null;
-            return Optional.ofNullable(lastQuestion);
+            return Optional.empty();
         }
-      Movie secretMovie   = movies.get(currentMovieIndex);
-        //TODO generate answer options
-        Question question = new Question(secretMovie, List.of(secretMovie.title()));
-    currentMovieIndex ++;
-    lastQuestion=question;
-    return Optional.of(question);
+        Movie secretMovie = movies.get(currentMovieIndex);
+        Question question = new Question(secretMovie, generateAnswerOptions(secretMovie));
+        currentMovieIndex++;
+        lastQuestion = question;
+        return Optional.of(question);
+    }
+
+    private List<String> generateAnswerOptions(Movie secretMovie) {
+        ArrayList<Movie> answerOptions = new ArrayList<>(movies);
+        answerOptions.remove(secretMovie);
+
+        Collections.shuffle(answerOptions);
+        List<Movie> subMoviesForAnswer = new ArrayList<>(answerOptions.subList(0,
+                Math.min(ANSWER_OPTIONS-1, answerOptions.size())));
+        subMoviesForAnswer.add(secretMovie);
+        Collections.shuffle(subMoviesForAnswer);
+        return subMoviesForAnswer.stream()
+                .map(Movie::title)
+                .toList();
     }
 
     public Optional<Question> getLastQuestion(){
-        return Optional.empty();
+        return Optional.ofNullable(lastQuestion);
     }
 
     public boolean isGameFinished(){

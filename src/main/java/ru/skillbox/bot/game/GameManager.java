@@ -9,7 +9,7 @@ public class GameManager {
     public GameSession startNewGame(List<Movie> movies, String playerId) {
         List<Movie> sessionMovieList = new ArrayList<>(movies);
         Collections.shuffle(sessionMovieList);
-        GameSession gameSession = new GameSession(movies, playerId);
+        GameSession gameSession = new GameSession(sessionMovieList, playerId);
         gameSessions.put(playerId, gameSession);
         return gameSession;
     }

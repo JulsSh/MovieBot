@@ -6,28 +6,30 @@ import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.message.Message;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboard;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+import ru.skillbox.bot.command.CommandDispatcher;
 import ru.skillbox.bot.game.GameManager;
 import ru.skillbox.bot.game.GameSession;
 import ru.skillbox.bot.game.Movie;
 import ru.skillbox.bot.game.Question;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
 
 public class GuessMovieBot implements LongPollingSingleThreadUpdateConsumer {
 
+    public static final int COLUMN_COUNT = 3;
     private final TelegramClient telegramClient;
     private final GameManager gameManager;
     private final List<Movie> movies;
-    // private final CommandDispatcher commandDispatcher;
+    private final CommandDispatcher commandDispatcher;
 
     public GuessMovieBot(TelegramClient telegramClient, GameManager gameManager, List<Movie> movies) {
         this.telegramClient = telegramClient;
-        //this.commandDispatcher=new CommandDispatcher(telegramClient);
+        this.commandDispatcher = new CommandDispatcher(telegramClient);
         this.gameManager = gameManager;
         this.movies = movies;
     }
@@ -43,6 +45,8 @@ public class GuessMovieBot implements LongPollingSingleThreadUpdateConsumer {
         String userMessageText = message.getText();
         if (userMessageText.equalsIgnoreCase("/start")) {
             startNewGame(chatId);
+        } else if (userMessageText.startsWith("/")) {
+            commandDispatcher.dispatch(userMessageText, update);
         } else {
             handleUserGuess(chatId, userMessageText);
         }
@@ -96,10 +100,10 @@ public class GuessMovieBot implements LongPollingSingleThreadUpdateConsumer {
     private void sendNextMovie(String chatId, GameSession gameSession) {
         gameSession.getNextQuestion()
                 .ifPresent(question -> sendPhoto(chatId, question.secretMovie().pathToImage(),
-                        "Guess the movie title"));
+                        "Guess the movie title", new KeyboardBuilder().build(question.answerOptions(), COLUMN_COUNT)));
     }
 
-    private void sendPhoto(String chatId, String imagePath, String caption) {
+    private void sendPhoto(String chatId, String imagePath, String caption, ReplyKeyboard replyKeyboard) {
         try {
             InputStream inputStream = getClass().getResourceAsStream(imagePath);
             if (inputStream == null) {
@@ -107,13 +111,16 @@ public class GuessMovieBot implements LongPollingSingleThreadUpdateConsumer {
                 return;
             }
             InputFile inputFile = new InputFile(inputStream, imagePath);
-            SendPhoto photo = SendPhoto.builder()
+            SendPhoto.SendPhotoBuilder photo = SendPhoto.builder()
                     .chatId(chatId)
                     .photo(inputFile)
-                    .caption(caption)
-                    .build();
+                    .caption(caption);
+            if(replyKeyboard != null){
+                photo.replyMarkup(replyKeyboard);
+            }
 
-            telegramClient.execute(photo);
+
+            telegramClient.execute(photo.build());
         } catch (TelegramApiException e) {
             e.printStackTrace();
 
